@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!--
+  Run this file locally in a browser to generate the PWA icons.
+  Right-click each canvas and "Save image as" to icons/icon-192.png and icons/icon-512.png
+-->
+<html>
+<body style="background:#111;display:flex;gap:20px;padding:20px;flex-wrap:wrap">
+<script>
+  [192, 512].forEach(size => {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    canvas.title = `icon-${size}.png`;
+    const ctx = canvas.getContext('2d');
+
+    // Background
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, '#1a1a2e');
+    grad.addColorStop(1, '#16213e');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, size, size, size * 0.2);
+    ctx.fill();
+
+    // Flag emoji
+    ctx.font = `${size * 0.45}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🇭🇹', size / 2, size * 0.42);
+
+    // Text
+    ctx.fillStyle = '#e8e8f0';
+    ctx.font = `bold ${size * 0.14}px 'Segoe UI', sans-serif`;
+    ctx.fillText('Mesaj', size / 2, size * 0.78);
+
+    const label = document.createElement('div');
+    label.style.cssText = 'color:#fff;font-family:sans-serif;font-size:12px;text-align:center;margin-top:4px';
+    label.textContent = `icon-${size}.png — right-click → Save image as`;
+
+    const wrap = document.createElement('div');
+    wrap.appendChild(canvas);
+    wrap.appendChild(label);
+    document.body.appendChild(wrap);
+  });
+</script>
+</body>
+</html>

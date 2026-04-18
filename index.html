@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <meta name="description" content="Translate English text messages and SMS shorthand to Haitian Creole" />
+  <title>Mesaj — Text Translator for Chrislande</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+
+    <header class="app-header">
+      <div class="header-inner">
+        <h1 class="app-title">
+          <span class="flag">🇭🇹</span> Mesaj
+        </h1>
+        <p class="app-subtitle">English texts → Haitian Creole</p>
+      </div>
+    </header>
+
+    <main class="app-main">
+
+      <!-- Input Section -->
+      <section class="card input-card">
+        <label class="card-label" for="inputText">Paste your text message here</label>
+        <textarea
+          id="inputText"
+          class="text-area"
+          placeholder="e.g. lol np brb, wtf r u doing??"
+          rows="5"
+          spellcheck="false"
+          autocorrect="off"
+          autocapitalize="off"
+        ></textarea>
+        <div class="input-actions">
+          <button class="btn btn-secondary" id="clearBtn" title="Clear input">
+            ✕ Clear
+          </button>
+          <button class="btn btn-primary" id="translateBtn">
+            <span class="btn-text">Translate</span>
+            <span class="btn-spinner" hidden>⏳</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Shorthand Expansion Section -->
+      <section class="card result-card" id="shorthandCard" hidden>
+        <div class="card-label-row">
+          <span class="card-label">Shorthand expanded</span>
+          <span class="badge badge-blue">English</span>
+        </div>
+        <div class="result-text" id="shorthandResult"></div>
+        <div class="legend">
+          <span class="highlight-sample"></span>
+          <span class="legend-text">Highlighted words were expanded from shorthand</span>
+        </div>
+      </section>
+
+      <!-- Translation Section -->
+      <section class="card result-card" id="translationCard" hidden>
+        <div class="card-label-row">
+          <span class="card-label">Tradiksyon an</span>
+          <span class="badge badge-red">Kreyòl Ayisyen</span>
+        </div>
+        <div class="result-text creole" id="translationResult"></div>
+        <button class="btn btn-ghost copy-btn" id="copyBtn" title="Copy translation">
+          📋 Kopye
+        </button>
+      </section>
+
+      <!-- Error Section -->
+      <section class="card error-card" id="errorCard" hidden>
+        <p class="error-text" id="errorText"></p>
+      </section>
+
+      <!-- Shorthand Reference -->
+      <section class="card reference-card">
+        <button class="reference-toggle" id="referenceToggle" aria-expanded="false">
+          📖 SMS Shorthand Reference
+          <span class="toggle-arrow">▼</span>
+        </button>
+        <div class="reference-body" id="referenceBody" hidden>
+          <input
+            type="search"
+            class="reference-search"
+            id="referenceSearch"
+            placeholder="Search abbreviations..."
+          />
+          <div class="reference-grid" id="referenceGrid"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <p>Made with ❤️ for Chrislande &nbsp;·&nbsp; Translation by <a href="https://huggingface.co/Helsinki-NLP/opus-mt-en-ht" target="_blank" rel="noopener">Helsinki-NLP</a></p>
+    </footer>
+
+  </div>
+
+  <script src="shorthand.js"></script>
+  <script src="translate.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
