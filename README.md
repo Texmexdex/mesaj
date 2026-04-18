@@ -65,11 +65,12 @@ Edit `manifest.json` and change `"start_url": "/"` to match your GitHub Pages pa
 
 ## Translation model
 
-Uses [`Helsinki-NLP/opus-mt-en-ht`](https://huggingface.co/Helsinki-NLP/opus-mt-en-ht) via the Hugging Face Inference API — **completely free, no API key required**.
+Uses the [MyMemory Translation API](https://mymemory.translated.net) — **completely free, no API key required, works instantly from the browser**.
 
-- First translation may take 10–20 seconds (model cold start)
-- Subsequent translations are faster
+- No cold starts — translations are fast
+- Free tier: 5,000 characters/day (more than enough for text messages)
 - Requires internet connection for translation (shorthand lookup works offline)
+- Language pair: `en|ht` (English → Haitian Creole)
 
 ---
 
@@ -79,7 +80,7 @@ Uses [`Helsinki-NLP/opus-mt-en-ht`](https://huggingface.co/Helsinki-NLP/opus-mt-
 |-------|-----------|
 | Frontend | Vanilla HTML, CSS, JavaScript |
 | Hosting | GitHub Pages (free static hosting) |
-| Translation | Hugging Face Inference API (free anonymous tier) |
+| Translation | MyMemory API (free, no key, browser-native) |
 | Shorthand | Client-side JS lookup table (150+ entries) |
 | Offline | Service Worker + Cache API |
 | Mobile | PWA with Web App Manifest |

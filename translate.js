@@ -1,14 +1,14 @@
 /**
  * translate.js
- * Calls the Hugging Face Inference API (anonymous / no token required)
- * using the Helsinki-NLP/opus-mt-en-ht model for English → Haitian Creole.
+ * Uses the MyMemory Translation API — completely free, no API key required,
+ * works directly from the browser (no CORS issues).
  *
- * Anonymous tier: free, no API key, but may have cold-start delays (~10-20s)
- * on first request. Subsequent requests are faster.
+ * Docs: https://mymemory.translated.net/doc/spec.php
+ * Limit: 5,000 chars/day anonymous (plenty for text messages)
+ * Language pair: en|ht  (English → Haitian Creole)
  */
 
-const HF_MODEL = "Helsinki-NLP/opus-mt-en-ht";
-const HF_API_URL = `https://api-inference.huggingface.co/models/${HF_MODEL}`;
+const MYMEMORY_URL = "https://api.mymemory.translated.net/get";
 
 /**
  * Translate English text to Haitian Creole.
@@ -18,25 +18,35 @@ const HF_API_URL = `https://api-inference.huggingface.co/models/${HF_MODEL}`;
 async function translateToCreole(text) {
   if (!text || !text.trim()) throw new Error("No text to translate.");
 
-  // HF Inference API payload
-  const payload = {
-    inputs: text.trim(),
-    options: {
-      wait_for_model: true,   // wait instead of returning 503 on cold start
-      use_cache: true
-    }
-  };
+  const trimmed = text.trim();
+
+  // MyMemory has a 500-byte limit per request — split long texts into sentences
+  const chunks = splitIntoChunks(trimmed, 480);
+  const translated = [];
+
+  for (const chunk of chunks) {
+    const result = await translateChunk(chunk);
+    translated.push(result);
+  }
+
+  return translated.join(" ");
+}
+
+/**
+ * Translate a single chunk (≤500 bytes).
+ * @param {string} chunk
+ * @returns {Promise<string>}
+ */
+async function translateChunk(chunk) {
+  const params = new URLSearchParams({
+    q: chunk,
+    langpair: "en|ht",
+    mt: "1"
+  });
 
   let response;
   try {
-    response = await fetch(HF_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-        // No Authorization header — anonymous tier
-      },
-      body: JSON.stringify(payload)
-    });
+    response = await fetch(`${MYMEMORY_URL}?${params.toString()}`);
   } catch (networkErr) {
     throw new Error(
       "Could not reach the translation service. Please check your internet connection."
@@ -44,20 +54,7 @@ async function translateToCreole(text) {
   }
 
   if (!response.ok) {
-    let errMsg = `Translation service error (${response.status}).`;
-
-    if (response.status === 503) {
-      errMsg = "The translation model is loading — this can take up to 20 seconds on first use. Please try again in a moment.";
-    } else if (response.status === 429) {
-      errMsg = "Too many requests. Please wait a moment and try again.";
-    } else {
-      try {
-        const errBody = await response.json();
-        if (errBody?.error) errMsg = `Translation error: ${errBody.error}`;
-      } catch (_) {}
-    }
-
-    throw new Error(errMsg);
+    throw new Error(`Translation service error (${response.status}). Please try again.`);
   }
 
   let data;
@@ -67,15 +64,82 @@ async function translateToCreole(text) {
     throw new Error("Received an unexpected response from the translation service.");
   }
 
-  // Response is an array: [{ translation_text: "..." }]
-  if (Array.isArray(data) && data[0]?.translation_text) {
-    return data[0].translation_text;
+  // MyMemory response shape: { responseStatus: 200, responseData: { translatedText: "..." }, ... }
+  if (data?.responseStatus === 200 && data?.responseData?.translatedText) {
+    const result = data.responseData.translatedText;
+
+    // MyMemory sometimes returns "PLEASE SELECT TWO DISTINCT LANGUAGES" on error
+    if (result.toUpperCase().includes("PLEASE SELECT")) {
+      throw new Error("Translation failed — language pair not supported. Please try again.");
+    }
+
+    // MyMemory returns "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY."
+    if (result.toUpperCase().includes("MYMEMORY WARNING")) {
+      throw new Error(
+        "Daily translation limit reached (5,000 characters/day on the free tier). Try again tomorrow, or use a different network/device."
+      );
+    }
+
+    return result;
   }
 
-  // Sometimes returns a single object
-  if (data?.translation_text) {
-    return data.translation_text;
+  // Non-200 status in body
+  if (data?.responseStatus && data.responseStatus !== 200) {
+    throw new Error(
+      `Translation error: ${data?.responseDetails || "Unknown error"}. Please try again.`
+    );
   }
 
   throw new Error("Translation returned an empty result. Please try again.");
+}
+
+/**
+ * Split text into chunks that fit within byteLimit bytes (UTF-8).
+ * Tries to split on sentence boundaries first, then word boundaries.
+ * @param {string} text
+ * @param {number} byteLimit
+ * @returns {string[]}
+ */
+function splitIntoChunks(text, byteLimit) {
+  const encoder = new TextEncoder();
+
+  // If it fits in one chunk, just return it
+  if (encoder.encode(text).length <= byteLimit) {
+    return [text];
+  }
+
+  // Split on sentence-ending punctuation
+  const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+  const chunks = [];
+  let current = "";
+
+  for (const sentence of sentences) {
+    const candidate = current ? current + " " + sentence.trim() : sentence.trim();
+    if (encoder.encode(candidate).length <= byteLimit) {
+      current = candidate;
+    } else {
+      if (current) chunks.push(current.trim());
+      // If a single sentence is too long, split on words
+      if (encoder.encode(sentence).length > byteLimit) {
+        const words = sentence.trim().split(/\s+/);
+        let wordChunk = "";
+        for (const word of words) {
+          const wc = wordChunk ? wordChunk + " " + word : word;
+          if (encoder.encode(wc).length <= byteLimit) {
+            wordChunk = wc;
+          } else {
+            if (wordChunk) chunks.push(wordChunk.trim());
+            wordChunk = word;
+          }
+        }
+        if (wordChunk) current = wordChunk;
+        else current = "";
+      } else {
+        current = sentence.trim();
+      }
+    }
+  }
+
+  if (current) chunks.push(current.trim());
+  return chunks.filter(Boolean);
 }
