@@ -2,7 +2,7 @@
 
 A free, mobile-friendly Progressive Web App (PWA) that helps Haitian Creole speakers understand English text messages — including SMS shorthand like `lol`, `brb`, `np`, `wtf`, and 150+ more.
 
-**Live demo:** `https://YOUR-USERNAME.github.io/mesaj`
+**Live demo:** `https://Texmexdex.github.io/mesaj`
 
 ---
 
