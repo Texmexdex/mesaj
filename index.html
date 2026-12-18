@@ -108,7 +108,10 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        navigator.serviceWorker.register('sw.js').catch((e) => {
+          console.error('Service worker registration failed:', e);
+          showError('Offline mode unavailable: the service worker failed to register (' + (e && e.message ? e.message : e) + '). The app still works while online.');
+        });
       });
     }
   </script>
